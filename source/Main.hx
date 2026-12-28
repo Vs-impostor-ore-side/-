@@ -153,6 +153,13 @@ class Main extends Sprite
 
 		#if android
 		FlxG.android.preventDefaultKeys = [BACK];
+		Lib.application.window.onKeyDown.add(function(keyCode:lime.ui.KeyCode, modifier:lime.ui.KeyModifier)
+		{
+			if (keyCode == lime.ui.KeyCode.APP_CONTROL_BACK || cast(keyCode, Int) == 1073742094 || cast(keyCode, Int) == 27)
+			{
+				// Перехватываем системную кнопку Back, чтобы Android 16 не сворачивал окно
+			}
+		});
 		#end
 
 		#if mobile
