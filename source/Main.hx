@@ -20,6 +20,10 @@ import openfl.events.KeyboardEvent;
 import states.CopyState;
 #end
 
+#if android
+@:cppInclude('SDL.h')
+#end
+
 #if linux
 import lime.graphics.Image;
 
@@ -51,6 +55,11 @@ class Main extends Sprite
 
 	// You can pretty much ignore everything from here on - your code should go in your states.
 
+	#if android
+	@:functionCode('
+		SDL_SetHint("SDL_ANDROID_TRAP_BACK_BUTTON", "1");
+	')
+	#end
 	public static function main():Void
 	{
 		Lib.current.addChild(new Main());
