@@ -1,147 +1,24 @@
-name: Build
+name: Release
+on: workflow_dispatch
 
-on:
-  workflow_call:
-    inputs:
-      name:
-        required: true
-        type: string
-      os:
-        required: true
-        type: string
-      buildArgs:
-        required: true
-        type: string
-      artifactName:
-        required: true
-        type: string
-      artifactPath:
-        required: true
-        type: string
-
-env:
-  HAXE_VERSION: 4.3.2
-  PROJECT_NAME: PsychEngine
-  ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: true
+permissions:
+  contents: write
 
 jobs:
   build:
-    name: Build
-    runs-on: ${{ inputs.os }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@main
-
-      - name: Setup Android NDK
-        id: setup-ndk
-        if: startsWith(inputs.name, 'Android')
-        uses: nttld/setup-ndk@v1
-        with:
-          ndk-version: r21e
-
-      - name: Setup Haxe
-        uses: krdlab/setup-haxe@master
-        with:
-          haxe-version: ${{ env.HAXE_VERSION }}
-
-      - name: Update APT
-        if: inputs.name == 'Linux'
-        run: |
-          sudo apt-get clean
-          sudo rm -rf /var/lib/apt/lists/*
-          sudo apt-get update --fix-missing
-
-      - name: Install libVLC
-        if: inputs.name == 'Linux'
-        run: sudo apt-get install -y libvlc-dev libvlccore-dev
-
-      - name: Setup XCode
-        if: inputs.name == 'iOS'
-        uses: maxim-lobanov/setup-xcode@master
-        with:
-          xcode-version: '16.4'
-
-      - name: Install Libraries
-        run: |
-          haxelib install hmm --quiet
-          haxelib run hmm install --quiet
-
-      - name: Configure Android x64
-        if: inputs.name == 'Android x64'
-        run: |
-          haxelib run lime config ANDROID_SDK $ANDROID_HOME
-          haxelib run lime config ANDROID_NDK_ROOT ${{ steps.setup-ndk.outputs.ndk-path }}
-          haxelib run lime config JAVA_HOME $JAVA_HOME_17_X64
-          haxelib run lime config ANDROID_SETUP true
-
-      - name: Configure Android x32
-        if: inputs.name == 'Android x32'
-        run: |
-          haxelib run lime config ANDROID_SDK $ANDROID_HOME
-          haxelib run lime config ANDROID_NDK_ROOT ${{ steps.setup-ndk.outputs.ndk-path }}
-          haxelib run lime config JAVA_HOME $JAVA_HOME_17_X64
-          haxelib run lime config ANDROID_SETUP true
-
-      - name: Compile
-        run: |
-          if [[ "${{ inputs.name }}" == Android* ]]; then
-            haxelib run lime update ${{ inputs.buildArgs }}
-            python3 -c '
-import glob
-
-manifest_path = "export/release/android/bin/app/src/main/AndroidManifest.xml"
-with open(manifest_path, "r") as f:
-    m = f.read()
-m = m.replace("<application", "<application android:enableOnBackInvokedCallback=\"false\"", 1)
-m = m.replace("<activity", "<activity android:enableOnBackInvokedCallback=\"false\"", 1)
-with open(manifest_path, "w") as f:
-    f.write(m)
-print("Manifest patched successfully")
-
-for path in glob.glob("export/release/android/bin/app/src/main/java/**/MainActivity.java", recursive=True):
-    with open(path, "r") as f:
-        code = f.read()
-    patch = """
-    @Override
-    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
-        if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_BACK) {
-            if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
-                org.libsdl.app.SDLActivity.onNativeKeyDown(android.view.KeyEvent.KEYCODE_ESCAPE);
-            } else if (event.getAction() == android.view.KeyEvent.ACTION_UP) {
-                org.libsdl.app.SDLActivity.onNativeKeyUp(android.view.KeyEvent.KEYCODE_ESCAPE);
-            }
-            return true;
-        }
-        return super.dispatchKeyEvent(event);
-    }
-
-    @Override
-    public void onBackPressed() {
-        org.libsdl.app.SDLActivity.onNativeKeyDown(android.view.KeyEvent.KEYCODE_ESCAPE);
-        org.libsdl.app.SDLActivity.onNativeKeyUp(android.view.KeyEvent.KEYCODE_ESCAPE);
-    }
-"""
-    idx = code.rfind("}")
-    if idx != -1:
-        code = code[:idx] + patch + code[idx:]
-        with open(path, "w") as f:
-            f.write(code)
-        print("Patched MainActivity:", path)
-'
-          fi
-          haxelib run lime build ${{ inputs.buildArgs }}
-
-      - name: Make IPA
-        if: inputs.name == 'iOS'
-        run: |
-          cd export/release/ios/build/Release-iphoneos
-          mkdir Payload
-          mv *.app Payload
-          zip -r ${{ env.PROJECT_NAME }}.ipa Payload
-
-      - name: Upload Artifact
-        uses: actions/upload-artifact@main
-        with:
-          name: ${{ inputs.artifactName }}
-          path: ${{ inputs.artifactPath }}
-          if-no-files-found: error
+    name: ${{ matrix.name }}
+    strategy:
+      matrix:
+        include:
+          - name: Android x64
+            os: ubuntu-22.04
+            buildArgs: "android -final -ONLY_ARM64"
+            artifactName: Android x64
+            artifactPath: "export/release/android/bin/app/build/outputs/apk/release/*.apk"
+    uses: ./.github/workflows/build.yml
+    with:
+      name: ${{ matrix.name }}
+      os: ${{ matrix.os }}
+      buildArgs: ${{ matrix.buildArgs }}
+      artifactName: ${{ matrix.artifactName }}
+      artifactPath: ${{ matrix.artifactPath }}
