@@ -160,6 +160,7 @@ class Main extends Sprite
 		{
 			if (keyCode == lime.ui.KeyCode.APP_CONTROL_BACK || cast(keyCode, Int) == 1073742094 || cast(keyCode, Int) == 27)
 			{
+				Lib.application.window.onKeyDown.cancel();
 			}
 		});
 		#end
