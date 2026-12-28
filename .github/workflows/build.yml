@@ -86,7 +86,15 @@ jobs:
         run: |
           if [[ "${{ inputs.name }}" == Android* ]]; then
             haxelib run lime update ${{ inputs.buildArgs }}
-            sed -i 's/<application /<application android:enableOnBackInvokedCallback="false" /g' export/release/android/bin/app/src/main/AndroidManifest.xml
+            
+            sed -i 's/<application/<application android:enableOnBackInvokedCallback="false"/g' export/release/android/bin/app/src/main/AndroidManifest.xml
+            grep -n "enableOnBackInvokedCallback" export/release/android/bin/app/src/main/AndroidManifest.xml || true
+            
+            MAIN_ACTIVITY=$(find export/release/android/bin/app/src/main/java -name "MainActivity.java")
+            if [ -n "$MAIN_ACTIVITY" ]; then
+              sed -i 's/extends SDLActivity {/extends SDLActivity {\n    @Override\n    public boolean dispatchKeyEvent(android.view.KeyEvent event) {\n        if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_BACK) {\n            if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {\n                org.libsdl.app.SDLActivity.onNativeKeyDown(android.view.KeyEvent.KEYCODE_ESCAPE);\n            } else if (event.getAction() == android.view.KeyEvent.ACTION_UP) {\n                org.libsdl.app.SDLActivity.onNativeKeyUp(android.view.KeyEvent.KEYCODE_ESCAPE);\n            }\n            return true;\n        }\n        return super.dispatchKeyEvent(event);\n    }/g' "$MAIN_ACTIVITY"
+              echo "Patched $MAIN_ACTIVITY"
+            fi
           fi
           haxelib run lime build ${{ inputs.buildArgs }}
 
