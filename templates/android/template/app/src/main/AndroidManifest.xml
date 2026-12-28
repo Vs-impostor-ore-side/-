@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://android.com"
+    package="::APP_PACKAGE::"
+    android:versionCode="::APP_VERSION_CODE::"
+    android:versionName="::APP_VERSION::"
+    android:installLocation="::ANDROID_INSTALL_LOCATION::">
+
+    <uses-feature android:glEsVersion="0x00020000" android:required="true" />
+    ::if (ANDROID_PERMISSIONS != null)::::foreach ANDROID_PERMISSIONS::
+    <uses-permission android:name="::__current__::" />::end::::end::
+
+    <application android:label="::APP_TITLE::"
+        android:allowBackup="true"
+        android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+        android:hardwareAccelerated="true"
+        android:enableOnBackInvokedCallback="false"
+        ::if (HAS_ICON)::android:icon="@drawable/icon"::end::>
+
+        <activity android:name="::APP_MAIN::"
+            android:label="::APP_TITLE::"
+            android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
+            android:screenOrientation="::ANDROID_ORIENTATION::"
+            android:launchMode="singleTask"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="tv.ouya.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+    </application>
+
+</manifest>
