@@ -164,6 +164,7 @@
 
 	<!-- Allow Access to Engine Files in mobile -->
 	<haxedef name="SHARE_MOBILE_FILES" if="mobile" />
+	<config:android enable-on-back-invoked-callback="false" />
 
 	<!--Disable deprecated warnings-->
 	<haxedef name='no-deprecation-warnings' />
